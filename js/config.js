@@ -18,7 +18,7 @@ const CONFIG = {
     {
       endereco: "Baixão do Carlos",
       dias: [5, 6, 0],
-      delivery: false,
+      delivery: true,
       retirada: true
     }
   ],
