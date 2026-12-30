@@ -17,26 +17,53 @@ function localHoje() {
   return CONFIG.locais.find(l => l.dias.includes(diaAtual())) || null;
 }
 
+
 function atualizarInfo() {
   const l = localHoje();
   const h = new Date().getHours();
   const sim = $("#simDia").value !== "auto";
 
-  const aberto = l && (sim || (h >= CONFIG.horario.abre && h < CONFIG.horario.fecha));
-
   const st = $("#status");
 
-  st.textContent = !l ? "Fechado hoje" : aberto ? "Aberto agora" : "Fechado agora";
+  if (!l) {
+    st.textContent = "Fechado hoje";
+    st.className = "status off";
+
+    $("#horario").textContent = "Voltamos terça-feira, às 17h";
+    $("#endereco").textContent = "—";
+    $("#modos").textContent = "—";
+
+    desenharCarrinho();
+    return;
+  }
+
+  const hd = CONFIG.horario.delivery;
+  const hr = CONFIG.horario.retirada;
+
+  const deliveryAberto =
+    l.delivery && (sim || (h >= hd.abre && h < hd.fecha));
+
+  const retiradaAberta =
+    l.retirada && (sim || (h >= hr.abre && h < hr.fecha));
+
+  const aberto = deliveryAberto || retiradaAberta;
+
+  st.textContent = !aberto
+    ? "Fechado agora"
+    : deliveryAberto && retiradaAberta
+      ? "Aberto agora"
+      : deliveryAberto
+        ? "Aberto para delivery"
+        : "Aberto para retirada";
+
   st.className = "status " + (aberto ? "on" : "off");
 
-  $("#horario").textContent = l
-    ? `${CONFIG.horario.abre}h às ${CONFIG.horario.fecha}h`
-    : "Voltamos terça, às 18h";
+  $("#horario").textContent =
+    `Delivery: ${hd.abre}h às ${hd.fecha}h | Retirada: ${hr.abre}h às ${hr.fecha}h`;
 
-  $("#endereco").textContent = l ? l.endereco : "—";
-  $("#modos").textContent = !l ? "—" : l.delivery ? "Delivery ou retirada" : "Somente retirada";
+  $("#endereco").textContent = l.endereco;
 
-  if (!l) return;
+  $("#modos").textContent = "Delivery ou retirada";
 
   if (!l.delivery && modo === "Delivery") {
     modo = "Retirada";
@@ -44,6 +71,7 @@ function atualizarInfo() {
 
   desenharCarrinho();
 }
+
 
 
 function desenharMenu() {
@@ -373,6 +401,10 @@ function desenharCarrinho() {
             </label>
           `).join("")}
         </div>
+
+              <small style="color:var(--mut)">
+          Delivery: 18h às 20h · Retirada: 17h às 22h.
+        </small>
 
         ${!delOk
           ? `<small style="color:var(--mut)">Hoje atendemos somente com retirada.</small>`
