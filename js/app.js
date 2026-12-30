@@ -1,4 +1,6 @@
+
 const $ = s => document.querySelector(s);
+
 const R$ = v => Number(v).toLocaleString("pt-BR", {
   style: "currency",
   currency: "BRL"
@@ -17,12 +19,21 @@ function localHoje() {
   return CONFIG.locais.find(l => l.dias.includes(diaAtual())) || null;
 }
 
+// Verifica se a modalidade está dentro do horário
+function horarioAberto(tipo, data = new Date()) {
+  const h = CONFIG.horario[tipo];
 
+  const agora = data.getHours() * 60 + data.getMinutes();
+  const abre = h.abre * 60;
+  const fecha = h.fecha * 60;
+
+  return agora >= abre && agora < fecha;
+}
+
+// Informações de funcionamento
 function atualizarInfo() {
   const l = localHoje();
-  const h = new Date().getHours();
   const sim = $("#simDia").value !== "auto";
-
   const st = $("#status");
 
   if (!l) {
@@ -41,10 +52,10 @@ function atualizarInfo() {
   const hr = CONFIG.horario.retirada;
 
   const deliveryAberto =
-    l.delivery && (sim || (h >= hd.abre && h < hd.fecha));
+    l.delivery && (sim || horarioAberto("delivery"));
 
   const retiradaAberta =
-    l.retirada && (sim || (h >= hr.abre && h < hr.fecha));
+    l.retirada && (sim || horarioAberto("retirada"));
 
   const aberto = deliveryAberto || retiradaAberta;
 
@@ -72,8 +83,7 @@ function atualizarInfo() {
   desenharCarrinho();
 }
 
-
-
+// Menu
 function desenharMenu() {
   $("#chips").innerHTML = CONFIG.categorias
     .map(c => `<a class="chip" href="#cat-${c.id}">${c.nome}</a>`)
@@ -114,7 +124,7 @@ function desenharMenu() {
 const achar = id =>
   CONFIG.categorias.flatMap(c => c.produtos).find(p => p.id === id);
 
-
+// Opções de seleção
 function radios(t, nome, lista, sem) {
   return `
     <div class="grp">
@@ -131,6 +141,7 @@ function radios(t, nome, lista, sem) {
   `;
 }
 
+// Personalização do produto
 function abrirProduto(id) {
   let p = achar(id);
   let q = 1;
@@ -402,7 +413,7 @@ function desenharCarrinho() {
           `).join("")}
         </div>
 
-              <small style="color:var(--mut)">
+        <small style="color:var(--mut)">
           Delivery: 18h às 20h · Retirada: 17h às 22h.
         </small>
 
@@ -618,10 +629,29 @@ function finalizar(faltam) {
   const e = $("#erro");
   let msg = "";
 
+  // Confere o dia e endereço reais, sem considerar a prévia
+  const hoje = new Date().getDay();
+
+  const localReal = CONFIG.locais.find(l =>
+    l.dias.includes(hoje)
+  );
+
+  const tipoHorario = modo === "Delivery"
+    ? "delivery"
+    : "retirada";
+
   if (!carrinho.length) {
     msg = "Adicione ao menos um produto.";
   } else if (!nome.trim()) {
     msg = "Informe seu nome.";
+  } else if (!localReal) {
+    msg = "Hoje estamos fechados. Voltamos na terça-feira.";
+  } else if (!localReal[tipoHorario]) {
+    msg = "Essa modalidade não está disponível hoje.";
+  } else if (!horarioAberto(tipoHorario)) {
+    msg = modo === "Delivery"
+      ? "O horário de delivery é das 18h às 20h."
+      : "O horário de retirada é das 17h às 22h.";
   } else if (faltam) {
     msg = `Pedido mínimo de ${R$(CONFIG.pedidoMinimo.valor)}. Faltam ${R$(faltam)}.`;
   } else if (pag === "Dinheiro" && troco === "sim" && !(Number(trocoVal) > 0)) {
