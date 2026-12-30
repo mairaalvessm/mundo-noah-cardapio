@@ -10,19 +10,34 @@ const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sáb
 
 let carrinho = [];
 
+
 function diaAtual() {
   const v = $("#simDia").value;
   return v === "auto" ? new Date().getDay() : Number(v);
+}
+
+function dataSimulada() {
+  const agora = new Date();
+  const dia = diaAtual();
+  const hora = $("#simHora").value;
+
+  const data = new Date(agora);
+  data.setDate(agora.getDate() + (dia - agora.getDay() + 7) % 7);
+
+  if (hora) {
+    const [h, m] = hora.split(":").map(Number);
+    data.setHours(h, m, 0, 0);
+  }
+
+  return data;
 }
 
 function localHoje() {
   return CONFIG.locais.find(l => l.dias.includes(diaAtual())) || null;
 }
 
-// Verifica se a modalidade está dentro do horário
 function horarioAberto(tipo, data = new Date()) {
   const h = CONFIG.horario[tipo];
-
   const agora = data.getHours() * 60 + data.getMinutes();
   const abre = h.abre * 60;
   const fecha = h.fecha * 60;
@@ -30,8 +45,57 @@ function horarioAberto(tipo, data = new Date()) {
   return agora >= abre && agora < fecha;
 }
 
-// Informações de funcionamento
 function atualizarInfo() {
+  const l = localHoje();
+  const simulacao = $("#simDia").value !== "auto" ||
+                    $("#simHora").value !== "";
+
+  const data = simulacao ? dataSimulada() : new Date();
+  const st = $("#status");
+
+  if (!l) {
+    st.textContent = "Fechado neste dia";
+    st.className = "status off";
+
+    $("#horario").textContent = "Voltamos terça-feira, às 17h";
+    $("#endereco").textContent = "—";
+    $("#modos").textContent = "—";
+
+    desenharCarrinho();
+    return;
+  }
+
+  const hd = CONFIG.horario.delivery;
+  const hr = CONFIG.horario.retirada;
+
+  const deliveryAberto = l.delivery && horarioAberto("delivery", data);
+  const retiradaAberta = l.retirada && horarioAberto("retirada", data);
+
+  const aberto = deliveryAberto || retiradaAberta;
+
+  st.textContent = !aberto
+    ? "Fechado agora"
+    : deliveryAberto && retiradaAberta
+      ? "Aberto agora"
+      : deliveryAberto
+        ? "Aberto para delivery"
+        : "Aberto para retirada";
+
+  st.className = "status " + (aberto ? "on" : "off");
+
+  $("#horario").textContent =
+    `Delivery: ${hd.abre}h às ${hd.fecha}h | Retirada: ${hr.abre}h às ${hr.fecha}h`;
+
+  $("#endereco").textContent = l.endereco;
+  $("#modos").textContent = "Delivery ou retirada";
+
+  if (!l.delivery && modo === "Delivery") {
+    modo = "Retirada";
+  }
+
+  desenharCarrinho();
+}
+
   const l = localHoje();
   const sim = $("#simDia").value !== "auto";
   const st = $("#status");
@@ -695,6 +759,6 @@ document.querySelectorAll(".ov").forEach(o => {
 });
 
 $("#simDia").onchange = atualizarInfo;
-
+$("#simHora").onchange = atualizarInfo;
 desenharMenu();
 atualizarInfo();
