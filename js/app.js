@@ -10,19 +10,26 @@ const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sáb
 
 let carrinho = [];
 
+/* ===== FUNCIONAMENTO E SIMULAÇÃO ===== */
 
 function diaAtual() {
-  const v = $("#simDia").value;
+  const campo = $("#simDia");
+  const v = campo ? campo.value : "auto";
+
   return v === "auto" ? new Date().getDay() : Number(v);
 }
 
 function dataSimulada() {
   const agora = new Date();
   const dia = diaAtual();
-  const hora = $("#simHora").value;
+  const campoHora = $("#simHora");
+  const hora = campoHora ? campoHora.value : "";
 
   const data = new Date(agora);
-  data.setDate(agora.getDate() + (dia - agora.getDay() + 7) % 7);
+
+  data.setDate(
+    agora.getDate() + (dia - agora.getDay() + 7) % 7
+  );
 
   if (hora) {
     const [h, m] = hora.split(":").map(Number);
@@ -33,11 +40,14 @@ function dataSimulada() {
 }
 
 function localHoje() {
-  return CONFIG.locais.find(l => l.dias.includes(diaAtual())) || null;
+  return CONFIG.locais.find(l =>
+    l.dias.includes(diaAtual())
+  ) || null;
 }
 
 function horarioAberto(tipo, data = new Date()) {
   const h = CONFIG.horario[tipo];
+
   const agora = data.getHours() * 60 + data.getMinutes();
   const abre = h.abre * 60;
   const fecha = h.fecha * 60;
@@ -47,8 +57,11 @@ function horarioAberto(tipo, data = new Date()) {
 
 function atualizarInfo() {
   const l = localHoje();
-  const simulacao = $("#simDia").value !== "auto" ||
-                    $("#simHora").value !== "";
+
+  const campoHora = $("#simHora");
+  const simulacao =
+    $("#simDia").value !== "auto" ||
+    (campoHora && campoHora.value !== "");
 
   const data = simulacao ? dataSimulada() : new Date();
   const st = $("#status");
@@ -57,54 +70,9 @@ function atualizarInfo() {
     st.textContent = "Fechado neste dia";
     st.className = "status off";
 
-    $("#horario").textContent = "Voltamos terça-feira, às 17h";
-    $("#endereco").textContent = "—";
-    $("#modos").textContent = "—";
+    $("#horario").textContent =
+      "Voltamos terça-feira, às 17h";
 
-    desenharCarrinho();
-    return;
-  }
-
-  const hd = CONFIG.horario.delivery;
-  const hr = CONFIG.horario.retirada;
-
-  const deliveryAberto = l.delivery && horarioAberto("delivery", data);
-  const retiradaAberta = l.retirada && horarioAberto("retirada", data);
-
-  const aberto = deliveryAberto || retiradaAberta;
-
-  st.textContent = !aberto
-    ? "Fechado agora"
-    : deliveryAberto && retiradaAberta
-      ? "Aberto agora"
-      : deliveryAberto
-        ? "Aberto para delivery"
-        : "Aberto para retirada";
-
-  st.className = "status " + (aberto ? "on" : "off");
-
-  $("#horario").textContent =
-    `Delivery: ${hd.abre}h às ${hd.fecha}h | Retirada: ${hr.abre}h às ${hr.fecha}h`;
-
-  $("#endereco").textContent = l.endereco;
-  $("#modos").textContent = "Delivery ou retirada";
-
-  if (!l.delivery && modo === "Delivery") {
-    modo = "Retirada";
-  }
-
-  desenharCarrinho();
-}
-
-  const l = localHoje();
-  const sim = $("#simDia").value !== "auto";
-  const st = $("#status");
-
-  if (!l) {
-    st.textContent = "Fechado hoje";
-    st.className = "status off";
-
-    $("#horario").textContent = "Voltamos terça-feira, às 17h";
     $("#endereco").textContent = "—";
     $("#modos").textContent = "—";
 
@@ -116,10 +84,10 @@ function atualizarInfo() {
   const hr = CONFIG.horario.retirada;
 
   const deliveryAberto =
-    l.delivery && (sim || horarioAberto("delivery"));
+    l.delivery && horarioAberto("delivery", data);
 
   const retiradaAberta =
-    l.retirada && (sim || horarioAberto("retirada"));
+    l.retirada && horarioAberto("retirada", data);
 
   const aberto = deliveryAberto || retiradaAberta;
 
@@ -138,16 +106,16 @@ function atualizarInfo() {
 
   $("#endereco").textContent = l.endereco;
 
-  $("#modos").textContent = "Delivery ou retirada";
-
-  if (!l.delivery && modo === "Delivery") {
-    modo = "Retirada";
-  }
+  $("#modos").textContent = [
+    l.delivery ? "Delivery" : "",
+    l.retirada ? "Retirada" : ""
+  ].filter(Boolean).join(" ou ");
 
   desenharCarrinho();
 }
 
-// Menu
+/* ===== MENU ===== */
+
 function desenharMenu() {
   $("#chips").innerHTML = CONFIG.categorias
     .map(c => `<a class="chip" href="#cat-${c.id}">${c.nome}</a>`)
@@ -155,6 +123,7 @@ function desenharMenu() {
 
   $("#menu").innerHTML = CONFIG.categorias.map(c => `
     <h2 id="cat-${c.id}">${c.nome}</h2>
+
     <div class="grid">
       ${c.produtos.map(p => `
         <article class="card">
@@ -165,6 +134,7 @@ function desenharMenu() {
 
           <div class="corpo">
             <h4>${p.nome}</h4>
+
             <small>
               ${p.volume} · creme, cobertura, fruta e
               ${p.limites.complementos} complementos
@@ -188,15 +158,22 @@ function desenharMenu() {
 const achar = id =>
   CONFIG.categorias.flatMap(c => c.produtos).find(p => p.id === id);
 
-// Opções de seleção
+/* ===== OPÇÕES DE SELEÇÃO ===== */
+
 function radios(t, nome, lista, sem) {
   return `
     <div class="grp">
       <h5>${t}</h5>
+
       <div class="opts">
         ${[sem, ...lista].map((o, i) => `
           <label class="opt">
-            <input type="radio" name="${nome}" value="${o}" ${i === 0 ? "checked" : ""}>
+            <input
+              type="radio"
+              name="${nome}"
+              value="${o}"
+              ${i === 0 ? "checked" : ""}
+            >
             <span>${o}</span>
           </label>
         `).join("")}
@@ -205,7 +182,8 @@ function radios(t, nome, lista, sem) {
   `;
 }
 
-// Personalização do produto
+/* ===== PERSONALIZAÇÃO DO PRODUTO ===== */
+
 function abrirProduto(id) {
   let p = achar(id);
   let q = 1;
@@ -213,26 +191,36 @@ function abrirProduto(id) {
 
   const o = CONFIG.opcoes;
   const S = $("#sheetProd");
+
   const todos = CONFIG.categorias.flatMap(c => c.produtos);
 
-  const soma = () => Object.values(comp).reduce((a, b) => a + b, 0);
+  const soma = () =>
+    Object.values(comp).reduce((a, b) => a + b, 0);
 
   const adds = () =>
     [...S.querySelectorAll("[name=add]:checked")]
       .map(a => CONFIG.adicionais.find(x => x.id === a.value));
 
-  const val = n => S.querySelector(`[name=${n}]:checked`).value;
+  const val = n =>
+    S.querySelector(`[name=${n}]:checked`).value;
 
   S.innerHTML = `
     <button class="x" id="fechaP" aria-label="Fechar">×</button>
+
     <h3>Monte seu açaí</h3>
 
     <div class="grp">
       <h5>Escolha o açaí</h5>
+
       <div class="opts">
         ${todos.map(t => `
           <label class="opt">
-            <input type="radio" name="acai" value="${t.id}" ${t.id === p.id ? "checked" : ""}>
+            <input
+              type="radio"
+              name="acai"
+              value="${t.id}"
+              ${t.id === p.id ? "checked" : ""}
+            >
             <span>${t.nome} · ${t.volume} · ${R$(t.preco)}</span>
           </label>
         `).join("")}
@@ -247,6 +235,7 @@ function abrirProduto(id) {
 
     <div class="grp">
       <h5>Adicionais <em>opcional, pago à parte</em></h5>
+
       <div class="opts">
         ${CONFIG.adicionais.map(a => `
           <label class="opt">
@@ -259,6 +248,7 @@ function abrirProduto(id) {
 
     <div class="grp">
       <h5>Colher</h5>
+
       <div class="opts">
         <label class="opt">
           <input type="radio" name="colher" value="sim" checked>
@@ -296,15 +286,21 @@ function abrirProduto(id) {
             <span>${c}</span>
 
             <div class="qty">
-              <button data-c="${k}" data-d="-1"
+              <button
+                data-c="${k}"
+                data-d="-1"
                 ${!comp[c] ? "disabled" : ""}
-                aria-label="Menos ${c}">−</button>
+                aria-label="Menos ${c}"
+              >−</button>
 
               <b>${comp[c] || 0}</b>
 
-              <button data-c="${k}" data-d="1"
+              <button
+                data-c="${k}"
+                data-d="1"
                 ${n >= max ? "disabled" : ""}
-                aria-label="Mais ${c}">+</button>
+                aria-label="Mais ${c}"
+              >+</button>
             </div>
           </div>
         `).join("")}
@@ -317,7 +313,10 @@ function abrirProduto(id) {
 
   function atualizar() {
     desenharComp();
-    S.querySelector("#addC").textContent = `Adicionar · ${R$(total())}`;
+
+    S.querySelector("#addC").textContent =
+      `Adicionar · ${R$(total())}`;
+
     S.querySelector("#q").textContent = q;
   }
 
@@ -373,7 +372,9 @@ function abrirProduto(id) {
 
       comps: o.complementos
         .filter(c => comp[c])
-        .map(c => comp[c] > 1 ? `${comp[c]}x ${c}` : c),
+        .map(c =>
+          comp[c] > 1 ? `${comp[c]}x ${c}` : c
+        ),
 
       ads: ad,
       unit: p.preco + ad.reduce((s, a) => s + a.preco, 0)
@@ -425,7 +426,9 @@ function desenharCarrinho() {
 
   const min = CONFIG.pedidoMinimo;
   const vale = modo === "Delivery" || min.aplicarNaRetirada;
-  const faltam = vale && sub < min.valor ? min.valor - sub : 0;
+
+  const faltam =
+    vale && sub < min.valor ? min.valor - sub : 0;
 
   const itens = carrinho.map((i, k) => `
     <div class="item">
@@ -450,11 +453,13 @@ function desenharCarrinho() {
 
   $("#sheetCart").innerHTML = `
     <button class="x" id="fechaC" aria-label="Fechar">×</button>
+
     <h3>Seu pedido</h3>
 
-    ${carrinho.length
-      ? itens
-      : `<p class="vazio">Seu carrinho está vazio. Escolha um açaí no cardápio.</p>`
+    ${
+      carrinho.length
+        ? itens
+        : `<p class="vazio">Seu carrinho está vazio. Escolha um açaí no cardápio.</p>`
     }
 
     ${carrinho.length ? `
@@ -469,9 +474,13 @@ function desenharCarrinho() {
         <div class="radios">
           ${["Retirada", "Delivery"].map(m => `
             <label class="opt">
-              <input type="radio" name="modo" value="${m}"
+              <input
+                type="radio"
+                name="modo"
+                value="${m}"
                 ${modo === m ? "checked" : ""}
-                ${m === "Delivery" && !delOk ? "disabled" : ""}>
+                ${m === "Delivery" && !delOk ? "disabled" : ""}
+              >
               <span>${m}</span>
             </label>
           `).join("")}
@@ -493,8 +502,12 @@ function desenharCarrinho() {
         <div class="radios">
           ${["PIX", "Dinheiro"].map(m => `
             <label class="opt">
-              <input type="radio" name="pag" value="${m}"
-                ${pag === m ? "checked" : ""}>
+              <input
+                type="radio"
+                name="pag"
+                value="${m}"
+                ${pag === m ? "checked" : ""}
+              >
               <span>${m}</span>
             </label>
           `).join("")}
@@ -508,8 +521,12 @@ function desenharCarrinho() {
           <div class="radios">
             ${["sim", "não"].map(m => `
               <label class="opt">
-                <input type="radio" name="troco" value="${m}"
-                  ${troco === m ? "checked" : ""}>
+                <input
+                  type="radio"
+                  name="troco"
+                  value="${m}"
+                  ${troco === m ? "checked" : ""}
+                >
                 <span>${m[0].toUpperCase() + m.slice(1)}</span>
               </label>
             `).join("")}
@@ -519,7 +536,12 @@ function desenharCarrinho() {
         ${troco === "sim" ? `
           <label class="f">
             Troco para quanto?
-            <input type="number" id="fTroco" inputmode="decimal" value="${trocoVal}">
+            <input
+              type="number"
+              id="fTroco"
+              inputmode="decimal"
+              value="${trocoVal}"
+            >
           </label>
         ` : ""}
       ` : ""}
@@ -553,7 +575,9 @@ function desenharCarrinho() {
       <div class="aviso erro hide" id="erro"></div>
 
       <div class="rowb">
-        <button class="btn-b" id="fin">Finalizar pelo WhatsApp</button>
+        <button class="btn-b" id="fin">
+          Finalizar pelo WhatsApp
+        </button>
       </div>
 
       ${previa ? `
@@ -693,7 +717,7 @@ function finalizar(faltam) {
   const e = $("#erro");
   let msg = "";
 
-  // Confere o dia e endereço reais, sem considerar a prévia
+  // A finalização sempre usa o dia e horário reais.
   const hoje = new Date().getDay();
 
   const localReal = CONFIG.locais.find(l =>
@@ -706,19 +730,29 @@ function finalizar(faltam) {
 
   if (!carrinho.length) {
     msg = "Adicione ao menos um produto.";
+
   } else if (!nome.trim()) {
     msg = "Informe seu nome.";
+
   } else if (!localReal) {
     msg = "Hoje estamos fechados. Voltamos na terça-feira.";
+
   } else if (!localReal[tipoHorario]) {
     msg = "Essa modalidade não está disponível hoje.";
+
   } else if (!horarioAberto(tipoHorario)) {
     msg = modo === "Delivery"
       ? "O horário de delivery é das 18h às 20h."
       : "O horário de retirada é das 17h às 22h.";
+
   } else if (faltam) {
     msg = `Pedido mínimo de ${R$(CONFIG.pedidoMinimo.valor)}. Faltam ${R$(faltam)}.`;
-  } else if (pag === "Dinheiro" && troco === "sim" && !(Number(trocoVal) > 0)) {
+
+  } else if (
+    pag === "Dinheiro" &&
+    troco === "sim" &&
+    !(Number(trocoVal) > 0)
+  ) {
     msg = "Informe para quanto precisa de troco.";
   }
 
@@ -754,11 +788,17 @@ $("#abrirCarrinho").onclick = () => {
 
 document.querySelectorAll(".ov").forEach(o => {
   o.addEventListener("click", e => {
-    if (e.target === o) o.classList.remove("show");
+    if (e.target === o) {
+      o.classList.remove("show");
+    }
   });
 });
 
 $("#simDia").onchange = atualizarInfo;
-$("#simHora").onchange = atualizarInfo;
+
+if ($("#simHora")) {
+  $("#simHora").onchange = atualizarInfo;
+}
+
 desenharMenu();
 atualizarInfo();
