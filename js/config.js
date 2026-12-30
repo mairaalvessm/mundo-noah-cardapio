@@ -4,30 +4,34 @@ const CONFIG = {
     nome: "Mundo Noah Açaí",
     whatsapp: "86994144710"
   },
+
   horario: {
-    abre: 18,
-    fecha: 22
+    delivery: {
+      abre: 18,
+      fecha: 20
+    },
+    retirada: {
+      abre: 17,
+      fecha: 22
+    }
   },
+
   locais: [
     {
-      endereco: "Conjunto Habitar Brasil 10 — Pedra Mole",
-      dias: [2, 3, 4],
-      delivery: true,
-      retirada: true
-    },
-    {
-      endereco: "Baixão do Carlos",
-      dias: [5, 6, 0],
+      endereco: "Rua Dez, Conjunto Habitar Brasil, 10 — Pedra Mole",
+      dias: [2, 3, 4, 5, 6, 0],
       delivery: true,
       retirada: true
     }
   ],
+
   pedidoMinimo: {
     valor: 28,
     aplicarNaRetirada: false
   },
 
   taxaEntrega: 4,
+
   opcoes: {
     cremes: [
       "Leite Ninho"
@@ -57,6 +61,7 @@ const CONFIG = {
       "Tub-in de Morango"
     ]
   },
+
   adicionais: [
     {
       id: "ovo",
@@ -69,6 +74,7 @@ const CONFIG = {
       preco: 3
     }
   ],
+
   categorias: [
     {
       id: "copos",
