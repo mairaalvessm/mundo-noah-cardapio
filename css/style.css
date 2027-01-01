@@ -1,3 +1,8 @@
+
+/* ========================================
+   1. VARIÁVEIS E CONFIGURAÇÕES GERAIS
+======================================== */
+
 :root {
   --roxo: #6F2DBD;
   --roxo-esc: #3d1470;
@@ -12,15 +17,14 @@
   --linha: #e6dcf2;
 
   box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
 * {
   box-sizing: border-box;
 }
 
 html {
-  scroll-padding-top: env(safe-area-inset-top, 0px);
+  scroll-padding-top: 72px;
   scroll-behavior: smooth;
 }
 
@@ -36,11 +40,17 @@ button {
   font: inherit;
   cursor: pointer;
 }
+
 .wrap {
   max-width: 980px;
   margin: 0 auto;
   padding: 0 18px;
 }
+
+
+/* ========================================
+   2. CABEÇALHO
+======================================== */
 
 header {
   position: sticky;
@@ -57,6 +67,7 @@ header .wrap {
   justify-content: space-between;
   height: 64px;
 }
+
 .logo {
   display: flex;
   align-items: center;
@@ -89,12 +100,24 @@ header .wrap {
   padding: 0 8px;
   margin-left: 6px;
 }
+
+
+/* ========================================
+   3. BANNER PRINCIPAL
+======================================== */
+
 .hero {
   background: var(--roxo);
   color: #fff;
   padding: 44px 0 56px;
   position: relative;
   overflow: hidden;
+  isolation: isolate;
+}
+
+.hero .wrap {
+  position: relative;
+  z-index: 1;
 }
 
 .hero h1 {
@@ -108,12 +131,13 @@ header .wrap {
 .hero p {
   margin: 0;
   max-width: 460px;
-  opacity: 0.9;
+  opacity: .9;
 }
 
 .hero .btn {
   margin-top: 22px;
 }
+
 .dots {
   position: absolute;
   right: -30px;
@@ -121,7 +145,8 @@ header .wrap {
   display: grid;
   grid-template-columns: repeat(3, 56px);
   gap: 10px;
-  opacity: 0.95;
+  opacity: .95;
+  pointer-events: none;
 }
 
 .dots span {
@@ -155,14 +180,11 @@ header .wrap {
   background: #fff;
 }
 
-/* Ajustes do banner no celular */
-@media (max-width: 560px) {
-  .dots {
-    right: -70px;
-    top: 8px;
-    opacity: 0.5;
-  }
-}
+
+/* ========================================
+   4. BOTÕES
+======================================== */
+
 .btn {
   display: inline-block;
   background: var(--amarelo);
@@ -192,9 +214,16 @@ header .wrap {
   padding: 13px;
   font-weight: 700;
 }
+
+
+/* ========================================
+   5. INFORMAÇÕES DA LOJA
+======================================== */
+
 .info {
   margin-top: -30px;
   position: relative;
+  z-index: 2;
 }
 
 .infocard {
@@ -204,13 +233,7 @@ header .wrap {
   padding: 18px;
   display: grid;
   gap: 14px;
-  box-shadow: 0 10px 30px rgba(111, 45, 189, 0.12);
-}
-
-@media (min-width: 700px) {
-  .infocard {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  box-shadow: 0 10px 30px rgba(111,45,189,.12);
 }
 
 .infocard h3 {
@@ -224,6 +247,13 @@ header .wrap {
   margin: 0;
   font-weight: 600;
 }
+
+.horario {
+  font-weight: 500 !important;
+  font-size: 13px;
+  margin-top: 4px !important;
+}
+
 .status {
   display: inline-block;
   border-radius: 99px;
@@ -241,6 +271,12 @@ header .wrap {
   background: #ffe3e3;
   color: #a02525;
 }
+
+
+/* ========================================
+   6. PRÉVIA DE FUNCIONAMENTO
+======================================== */
+
 .sim {
   font-size: 12px;
   color: var(--mut);
@@ -251,14 +287,21 @@ header .wrap {
   flex-wrap: wrap;
 }
 
-.sim select {
+.sim select,
+.sim input {
   font: inherit;
-  padding: 4px 8px;
+  padding: 5px 8px;
   border-radius: 8px;
   border: 1px solid var(--linha);
   background: var(--bg);
   color: var(--txt);
 }
+
+
+/* ========================================
+   7. CATEGORIAS E CARDÁPIO
+======================================== */
+
 .chips {
   display: flex;
   gap: 8px;
@@ -282,6 +325,7 @@ header .wrap {
   background: var(--roxo);
   color: #fff;
 }
+
 h2 {
   font-size: 26px;
   margin: 30px 0 14px;
@@ -293,6 +337,7 @@ h2 {
   gap: 14px;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
 }
+
 .card {
   border: 1px solid var(--linha);
   border-radius: 18px;
@@ -301,6 +346,7 @@ h2 {
   display: flex;
   flex-direction: column;
 }
+
 .foto {
   aspect-ratio: 16 / 10;
   background: repeating-linear-gradient(
@@ -324,6 +370,7 @@ h2 {
   height: 100%;
   object-fit: cover;
 }
+
 .card .corpo {
   padding: 14px;
   display: flex;
@@ -347,28 +394,41 @@ h2 {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
+
 .preco {
   font-weight: 800;
   font-size: 19px;
   color: var(--roxo);
 }
 
+
+/* ========================================
+   8. RODAPÉ
+======================================== */
+
 footer {
   margin-top: 50px;
   background: var(--roxo-esc);
   color: #fff;
-  padding: 30px 0;
+  padding: 30px 0 calc(30px + env(safe-area-inset-bottom, 0px));
   font-size: 14px;
 }
 
 footer a {
   color: var(--amarelo);
 }
+
+
+/* ========================================
+   9. MODAL E CARRINHO
+======================================== */
+
 .ov {
   position: fixed;
   inset: 0;
-  background: rgba(20, 8, 36, 0.55);
+  background: rgba(20,8,36,.55);
   display: none;
   z-index: 30;
   align-items: flex-end;
@@ -378,6 +438,7 @@ footer a {
 .ov.show {
   display: flex;
 }
+
 .sheet {
   background: var(--bg);
   width: 100%;
@@ -386,7 +447,7 @@ footer a {
   overflow: auto;
   border-radius: 22px 22px 0 0;
   padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-  animation: up 0.22s ease;
+  animation: up .22s ease;
 }
 
 @keyframes up {
@@ -396,26 +457,57 @@ footer a {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sheet {
-    animation: none;
-  }
-}
-
-@media (min-width: 700px) {
-  .ov {
-    align-items: center;
-  }
-
-  .sheet {
-    border-radius: 22px;
-  }
-}
-
 .sheet h3 {
   margin: 0 0 2px;
   font-size: 22px;
 }
+
+.x {
+  float: right;
+  background: none;
+  border: 0;
+  font-size: 24px;
+  color: var(--mut);
+}
+
+.item {
+  border-bottom: 1px solid var(--linha);
+  padding: 12px 0;
+  display: grid;
+  gap: 4px;
+}
+
+.item .top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.item small {
+  color: var(--mut);
+  display: block;
+}
+
+.item .acoes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.link {
+  background: none;
+  border: 0;
+  color: #c0392b;
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+
+/* ========================================
+   10. OPÇÕES DOS PRODUTOS
+======================================== */
+
 .grp {
   margin-top: 16px;
 }
@@ -425,6 +517,7 @@ footer a {
   font-size: 15px;
   display: flex;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .grp h5 em {
@@ -433,15 +526,22 @@ footer a {
   font-weight: 400;
   font-size: 13px;
 }
+
 .opts {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
 }
 
+.opt {
+  position: relative;
+}
+
 .opt input {
   position: absolute;
   opacity: 0;
+  width: 1px;
+  height: 1px;
 }
 
 .opt span {
@@ -461,12 +561,19 @@ footer a {
 
 .opt input:focus-visible + span {
   outline: 3px solid var(--amarelo);
+  outline-offset: 2px;
 }
 
 .opt input:disabled + span {
-  opacity: 0.4;
+  opacity: .4;
   cursor: not-allowed;
 }
+
+
+/* ========================================
+   11. QUANTIDADES
+======================================== */
+
 .crow {
   display: flex;
   justify-content: space-between;
@@ -496,7 +603,7 @@ footer a {
 }
 
 .qty button:disabled {
-  opacity: 0.35;
+  opacity: .35;
   cursor: not-allowed;
 }
 
@@ -508,44 +615,11 @@ footer a {
   margin-top: 20px;
 }
 
-.x {
-  float: right;
-  background: none;
-  border: 0;
-  font-size: 24px;
-  color: var(--mut);
-}
-.item {
-  border-bottom: 1px solid var(--linha);
-  padding: 12px 0;
-  display: grid;
-  gap: 4px;
-}
 
-.item .top {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 600;
-}
+/* ========================================
+   12. FORMULÁRIO E PAGAMENTO
+======================================== */
 
-.item small {
-  color: var(--mut);
-  display: block;
-}
-
-.item .acoes {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.link {
-  background: none;
-  border: 0;
-  color: #c0392b;
-  font-size: 13px;
-  text-decoration: underline;
-}
 .f {
   display: block;
   margin-top: 12px;
@@ -572,6 +646,7 @@ footer a {
   margin-top: 4px;
   flex-wrap: wrap;
 }
+
 .tot {
   margin-top: 16px;
   display: grid;
@@ -588,6 +663,51 @@ footer a {
   font-size: 20px;
   color: var(--roxo);
 }
+
+
+/* ========================================
+   13. CHAVE PIX
+======================================== */
+
+.pix-box {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--lilas);
+  display: grid;
+  gap: 8px;
+}
+
+.pix-box strong {
+  color: var(--txt);
+  font-size: 14px;
+}
+
+.pix-chave {
+  padding: 10px 12px;
+  border: 1px dashed var(--roxo);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--txt);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.pix-box .btn-s {
+  justify-self: start;
+}
+
+.pix-box small {
+  display: block;
+}
+
+
+/* ========================================
+   14. AVISOS E UTILITÁRIOS
+======================================== */
+
 .aviso {
   margin-top: 12px;
   border-radius: 10px;
@@ -608,12 +728,20 @@ footer a {
   text-align: center;
 }
 
+.muted {
+  color: var(--mut);
+  display: block;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
 .hide {
   display: none !important;
 }
 
 pre {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font: 12px/1.5 ui-monospace, monospace;
   background: var(--lilas);
   border-radius: 10px;
@@ -622,11 +750,40 @@ pre {
   overflow: auto;
 }
 
-/* ===== AJUSTES PARA CELULAR ===== */
+
+/* ========================================
+   15. RESPONSIVIDADE
+======================================== */
+
+@media (min-width: 700px) {
+  .infocard {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .ov {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .sheet {
+    border-radius: 22px;
+  }
+}
+
 @media (max-width: 560px) {
-  .hero { padding: 28px 0 48px; }
-  .hero h1 { font-size: 30px; }
-  .hero p { font-size: 14px; max-width: none; }
+  .hero {
+    padding: 28px 0 48px;
+    background-color: var(--roxo);
+  }
+
+  .hero h1 {
+    font-size: 30px;
+  }
+
+  .hero p {
+    font-size: 14px;
+    max-width: none;
+  }
 
   .dots {
     top: auto;
@@ -634,23 +791,74 @@ pre {
     right: -14px;
     grid-template-columns: repeat(3, 26px);
     gap: 6px;
-    opacity: 0.6;
+    opacity: .6;
   }
-  .dots span { height: 26px; }
 
-  .infocard { padding: 14px; }
-  h2 { font-size: 22px; margin: 24px 0 12px; }
-  .card h4 { font-size: 16px; }
-  .foto { aspect-ratio: 16 / 9; }
+  .dots span {
+    height: 26px;
+  }
+
+  .infocard {
+    padding: 14px;
+  }
+
+  h2 {
+    font-size: 22px;
+    margin: 24px 0 12px;
+  }
+
+  .card h4 {
+    font-size: 16px;
+  }
+
+  .foto {
+    aspect-ratio: 16 / 9;
+  }
 
   .sheet {
     max-height: 90vh;
     padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   }
-  .sheet h3 { font-size: 19px; }
-  .grp { margin-top: 12px; }
-  .opts { gap: 6px; }
-  .opt span { padding: 5px 10px; font-size: 13px; }
-  .crow { padding: 4px 0; font-size: 14px; }
-  .qty button { width: 28px; height: 28px; }
+
+  .sheet h3 {
+    font-size: 19px;
+  }
+
+  .grp {
+    margin-top: 12px;
+  }
+
+  .opts {
+    gap: 6px;
+  }
+
+  .opt span {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+
+  .crow {
+    padding: 4px 0;
+    font-size: 14px;
+  }
+
+  .qty button {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+
+/* ========================================
+   16. ACESSIBILIDADE
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
 }
