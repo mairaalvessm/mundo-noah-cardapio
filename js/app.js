@@ -1,4 +1,8 @@
 
+/* ========================================
+   1. FUNÇÕES GERAIS
+======================================== */
+
 const $ = s => document.querySelector(s);
 
 const R$ = v => Number(v).toLocaleString("pt-BR", {
@@ -6,25 +10,35 @@ const R$ = v => Number(v).toLocaleString("pt-BR", {
   currency: "BRL"
 });
 
-const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const DIAS = [
+  "domingo",
+  "segunda",
+  "terça",
+  "quarta",
+  "quinta",
+  "sexta",
+  "sábado"
+];
 
 let carrinho = [];
 
-/* ===== FUNCIONAMENTO E SIMULAÇÃO ===== */
+
+/* ========================================
+   2. DIAS, DATAS E HORÁRIOS
+======================================== */
 
 function diaAtual() {
-  const campo = $("#simDia");
-  const v = campo ? campo.value : "auto";
+  const valor = $("#simDia")?.value || "auto";
 
-  return v === "auto" ? new Date().getDay() : Number(v);
+  return valor === "auto"
+    ? new Date().getDay()
+    : Number(valor);
 }
 
 function dataSimulada() {
   const agora = new Date();
   const dia = diaAtual();
-  const campoHora = $("#simHora");
-  const hora = campoHora ? campoHora.value : "";
-
+  const hora = $("#simHora")?.value || "";
   const data = new Date(agora);
 
   data.setDate(
@@ -39,39 +53,53 @@ function dataSimulada() {
   return data;
 }
 
-function localHoje() {
-  return CONFIG.locais.find(l =>
-    l.dias.includes(diaAtual())
+function localDoDia(dia) {
+  return CONFIG.locais.find(
+    local => local.dias.includes(dia)
   ) || null;
+}
+
+function localHoje() {
+  return localDoDia(diaAtual());
 }
 
 function horarioAberto(tipo, data = new Date()) {
   const h = CONFIG.horario[tipo];
 
-  const agora = data.getHours() * 60 + data.getMinutes();
-  const abre = h.abre * 60;
-  const fecha = h.fecha * 60;
+  if (!h) return false;
 
-  return agora >= abre && agora < fecha;
+  const minutos = data.getHours() * 60 + data.getMinutes();
+
+  return minutos >= h.abre * 60 &&
+         minutos < h.fecha * 60;
 }
 
-function atualizarInfo() {
-  const l = localHoje();
 
+/* ========================================
+   3. ATUALIZAR INFORMAÇÕES DA LOJA
+======================================== */
+
+function atualizarInfo() {
+  const local = localHoje();
+  const campoDia = $("#simDia");
   const campoHora = $("#simHora");
+
   const simulacao =
-    $("#simDia").value !== "auto" ||
+    (campoDia && campoDia.value !== "auto") ||
     (campoHora && campoHora.value !== "");
 
-  const data = simulacao ? dataSimulada() : new Date();
-  const st = $("#status");
+  const data = simulacao
+    ? dataSimulada()
+    : new Date();
 
-  if (!l) {
-    st.textContent = "Fechado neste dia";
-    st.className = "status off";
+  const status = $("#status");
+
+  if (!local) {
+    status.textContent = "Fechado neste dia";
+    status.className = "status off";
 
     $("#horario").textContent =
-      "Voltamos terça-feira, às 17h";
+      "Voltamos terça-feira, às 17h.";
 
     $("#endereco").textContent = "—";
     $("#modos").textContent = "—";
@@ -84,14 +112,14 @@ function atualizarInfo() {
   const hr = CONFIG.horario.retirada;
 
   const deliveryAberto =
-    l.delivery && horarioAberto("delivery", data);
+    local.delivery && horarioAberto("delivery", data);
 
   const retiradaAberta =
-    l.retirada && horarioAberto("retirada", data);
+    local.retirada && horarioAberto("retirada", data);
 
   const aberto = deliveryAberto || retiradaAberta;
 
-  st.textContent = !aberto
+  status.textContent = !aberto
     ? "Fechado agora"
     : deliveryAberto && retiradaAberta
       ? "Aberto agora"
@@ -99,22 +127,25 @@ function atualizarInfo() {
         ? "Aberto para delivery"
         : "Aberto para retirada";
 
-  st.className = "status " + (aberto ? "on" : "off");
+  status.className = `status ${aberto ? "on" : "off"}`;
 
   $("#horario").textContent =
     `Delivery: ${hd.abre}h às ${hd.fecha}h | Retirada: ${hr.abre}h às ${hr.fecha}h`;
 
-  $("#endereco").textContent = l.endereco;
+  $("#endereco").textContent = local.endereco;
 
   $("#modos").textContent = [
-    l.delivery ? "Delivery" : "",
-    l.retirada ? "Retirada" : ""
+    local.delivery ? "Delivery" : "",
+    local.retirada ? "Retirada" : ""
   ].filter(Boolean).join(" ou ");
 
   desenharCarrinho();
 }
 
-/* ===== MENU ===== */
+
+/* ========================================
+   4. CARDÁPIO
+======================================== */
 
 function desenharMenu() {
   $("#chips").innerHTML = CONFIG.categorias
@@ -127,9 +158,15 @@ function desenharMenu() {
     <div class="grid">
       ${c.produtos.map(p => `
         <article class="card">
+
           <div class="foto">
             <span>foto do produto</span>
-            <img src="${p.foto}" alt="${p.nome}" onerror="this.remove()">
+            <img
+              src="${p.foto}"
+              alt="${p.nome}"
+              loading="lazy"
+              onerror="this.remove()"
+            >
           </div>
 
           <div class="corpo">
@@ -142,9 +179,17 @@ function desenharMenu() {
 
             <div class="linha">
               <span class="preco">${R$(p.preco)}</span>
-              <button class="btn-s" data-p="${p.id}">Montar</button>
+
+              <button
+                class="btn-s"
+                type="button"
+                data-p="${p.id}"
+              >
+                Montar
+              </button>
             </div>
           </div>
+
         </article>
       `).join("")}
     </div>
@@ -156,25 +201,30 @@ function desenharMenu() {
 }
 
 const achar = id =>
-  CONFIG.categorias.flatMap(c => c.produtos).find(p => p.id === id);
+  CONFIG.categorias
+    .flatMap(c => c.produtos)
+    .find(p => p.id === id);
 
-/* ===== OPÇÕES DE SELEÇÃO ===== */
 
-function radios(t, nome, lista, sem) {
+/* ========================================
+   5. OPÇÕES DOS PRODUTOS
+======================================== */
+
+function radios(titulo, nome, lista, sem) {
   return `
     <div class="grp">
-      <h5>${t}</h5>
+      <h5>${titulo}</h5>
 
       <div class="opts">
-        ${[sem, ...lista].map((o, i) => `
+        ${[sem, ...lista].map((opcao, i) => `
           <label class="opt">
             <input
               type="radio"
               name="${nome}"
-              value="${o}"
+              value="${opcao}"
               ${i === 0 ? "checked" : ""}
             >
-            <span>${o}</span>
+            <span>${opcao}</span>
           </label>
         `).join("")}
       </div>
@@ -182,30 +232,34 @@ function radios(t, nome, lista, sem) {
   `;
 }
 
-/* ===== PERSONALIZAÇÃO DO PRODUTO ===== */
+
+/* ========================================
+   6. MONTAGEM DO AÇAÍ
+======================================== */
 
 function abrirProduto(id) {
-  let p = achar(id);
-  let q = 1;
-  let comp = {};
+  let produto = achar(id);
+  let quantidade = 1;
+  let complementos = {};
 
-  const o = CONFIG.opcoes;
-  const S = $("#sheetProd");
+  const opcoes = CONFIG.opcoes;
+  const sheet = $("#sheetProd");
 
   const todos = CONFIG.categorias.flatMap(c => c.produtos);
 
-  const soma = () =>
-    Object.values(comp).reduce((a, b) => a + b, 0);
+  const somaComplementos = () =>
+    Object.values(complementos).reduce((a, b) => a + b, 0);
 
-  const adds = () =>
-    [...S.querySelectorAll("[name=add]:checked")]
-      .map(a => CONFIG.adicionais.find(x => x.id === a.value));
+  const adicionaisSelecionados = () =>
+    [...sheet.querySelectorAll("[name=add]:checked")]
+      .map(a => CONFIG.adicionais.find(x => x.id === a.value))
+      .filter(Boolean);
 
-  const val = n =>
-    S.querySelector(`[name=${n}]:checked`).value;
+  const valorSelecionado = nome =>
+    sheet.querySelector(`[name="${nome}"]:checked`).value;
 
-  S.innerHTML = `
-    <button class="x" id="fechaP" aria-label="Fechar">×</button>
+  sheet.innerHTML = `
+    <button class="x" id="fechaP" type="button" aria-label="Fechar">×</button>
 
     <h3>Monte seu açaí</h3>
 
@@ -213,15 +267,15 @@ function abrirProduto(id) {
       <h5>Escolha o açaí</h5>
 
       <div class="opts">
-        ${todos.map(t => `
+        ${todos.map(p => `
           <label class="opt">
             <input
               type="radio"
               name="acai"
-              value="${t.id}"
-              ${t.id === p.id ? "checked" : ""}
+              value="${p.id}"
+              ${p.id === produto.id ? "checked" : ""}
             >
-            <span>${t.nome} · ${t.volume} · ${R$(t.preco)}</span>
+            <span>${p.nome} · ${p.volume} · ${R$(p.preco)}</span>
           </label>
         `).join("")}
       </div>
@@ -229,12 +283,17 @@ function abrirProduto(id) {
 
     <div id="blocoComp"></div>
 
-    ${radios("Cobertura", "cob", o.coberturas, "Sem cobertura")}
-    ${radios("Creme", "creme", o.cremes, "Sem creme")}
-    ${radios("Fruta", "fruta", o.frutas, "Sem fruta")}
+    ${radios("Cobertura", "cob", opcoes.coberturas, "Sem cobertura")}
+
+    ${radios("Creme", "creme", opcoes.cremes, "Sem creme")}
+
+    ${radios("Fruta", "fruta", opcoes.frutas, "Sem fruta")}
 
     <div class="grp">
-      <h5>Adicionais <em>opcional, pago à parte</em></h5>
+      <h5>
+        Adicionais
+        <em>opcional, pago à parte</em>
+      </h5>
 
       <div class="opts">
         ${CONFIG.adicionais.map(a => `
@@ -264,41 +323,46 @@ function abrirProduto(id) {
 
     <div class="rowb">
       <div class="qty">
-        <button id="menos" aria-label="Menos um">−</button>
+        <button id="menos" type="button" aria-label="Menos um">−</button>
         <b id="q">1</b>
-        <button id="mais" aria-label="Mais um">+</button>
+        <button id="mais" type="button" aria-label="Mais um">+</button>
       </div>
 
-      <button class="btn-b" id="addC"></button>
+      <button class="btn-b" id="addC" type="button"></button>
     </div>
   `;
 
-  function desenharComp() {
-    const max = p.limites.complementos;
-    const n = soma();
+  function desenharComplementos() {
+    const max = produto.limites.complementos;
+    const total = somaComplementos();
 
-    S.querySelector("#blocoComp").innerHTML = `
+    $("#blocoComp").innerHTML = `
       <div class="grp">
-        <h5>Complementos <em>${n} de ${max} · pode repetir</em></h5>
+        <h5>
+          Complementos
+          <em>${total} de ${max} · pode repetir</em>
+        </h5>
 
-        ${o.complementos.map((c, k) => `
+        ${opcoes.complementos.map((c, i) => `
           <div class="crow">
             <span>${c}</span>
 
             <div class="qty">
               <button
-                data-c="${k}"
+                type="button"
+                data-c="${i}"
                 data-d="-1"
-                ${!comp[c] ? "disabled" : ""}
+                ${!complementos[c] ? "disabled" : ""}
                 aria-label="Menos ${c}"
               >−</button>
 
-              <b>${comp[c] || 0}</b>
+              <b>${complementos[c] || 0}</b>
 
               <button
-                data-c="${k}"
+                type="button"
+                data-c="${i}"
                 data-d="1"
-                ${n >= max ? "disabled" : ""}
+                ${total >= max ? "disabled" : ""}
                 aria-label="Mais ${c}"
               >+</button>
             </div>
@@ -308,76 +372,92 @@ function abrirProduto(id) {
     `;
   }
 
-  const total = () =>
-    (p.preco + adds().reduce((s, a) => s + a.preco, 0)) * q;
+  const totalProduto = () =>
+    (
+      produto.preco +
+      adicionaisSelecionados().reduce((s, a) => s + a.preco, 0)
+    ) * quantidade;
 
   function atualizar() {
-    desenharComp();
+    desenharComplementos();
 
-    S.querySelector("#addC").textContent =
-      `Adicionar · ${R$(total())}`;
+    $("#addC").textContent =
+      `Adicionar · ${R$(totalProduto())}`;
 
-    S.querySelector("#q").textContent = q;
+    $("#q").textContent = quantidade;
   }
 
-  S.onclick = e => {
-    const b = e.target.closest("[data-c]");
-    if (!b) return;
+  sheet.onclick = e => {
+    const botao = e.target.closest("[data-c]");
 
-    const c = o.complementos[b.dataset.c];
-    const d = Number(b.dataset.d);
+    if (!botao) return;
 
-    if (d > 0 && soma() >= p.limites.complementos) return;
+    const nome = opcoes.complementos[Number(botao.dataset.c)];
+    const delta = Number(botao.dataset.d);
 
-    comp[c] = Math.max(0, (comp[c] || 0) + d);
+    if (
+      delta > 0 &&
+      somaComplementos() >= produto.limites.complementos
+    ) return;
+
+    complementos[nome] = Math.max(
+      0,
+      (complementos[nome] || 0) + delta
+    );
 
     atualizar();
   };
 
-  S.onchange = e => {
+  sheet.onchange = e => {
     if (e.target.name === "acai") {
-      p = achar(e.target.value);
+      produto = achar(e.target.value);
 
-      if (soma() > p.limites.complementos) {
-        comp = {};
+      if (
+        somaComplementos() >
+        produto.limites.complementos
+      ) {
+        complementos = {};
       }
     }
 
     atualizar();
   };
 
-  S.querySelector("#menos").onclick = () => {
-    q = Math.max(1, q - 1);
+  $("#menos").onclick = () => {
+    quantidade = Math.max(1, quantidade - 1);
     atualizar();
   };
 
-  S.querySelector("#mais").onclick = () => {
-    q++;
+  $("#mais").onclick = () => {
+    quantidade++;
     atualizar();
   };
 
-  S.querySelector("#fechaP").onclick = () =>
+  $("#fechaP").onclick = () =>
     $("#ovProd").classList.remove("show");
 
-  S.querySelector("#addC").onclick = () => {
-    const ad = adds();
+  $("#addC").onclick = () => {
+    const ads = adicionaisSelecionados();
 
     carrinho.push({
-      p,
-      qtd: q,
-      creme: val("creme"),
-      cob: val("cob"),
-      fruta: val("fruta"),
-      colher: val("colher") === "sim",
+      p: produto,
+      qtd: quantidade,
+      creme: valorSelecionado("creme"),
+      cob: valorSelecionado("cob"),
+      fruta: valorSelecionado("fruta"),
+      colher: valorSelecionado("colher") === "sim",
 
-      comps: o.complementos
-        .filter(c => comp[c])
+      comps: opcoes.complementos
+        .filter(c => complementos[c])
         .map(c =>
-          comp[c] > 1 ? `${comp[c]}x ${c}` : c
+          complementos[c] > 1
+            ? `${complementos[c]}x ${c}`
+            : c
         ),
 
-      ads: ad,
-      unit: p.preco + ad.reduce((s, a) => s + a.preco, 0)
+      ads,
+      unit: produto.preco +
+        ads.reduce((s, a) => s + a.preco, 0)
     });
 
     $("#ovProd").classList.remove("show");
@@ -388,71 +468,87 @@ function abrirProduto(id) {
   $("#ovProd").classList.add("show");
 }
 
-const detalhes = i => [
-  i.creme,
-  i.cob,
-  i.fruta,
-  ...i.comps,
-  ...i.ads.map(a => "+ " + a.nome),
-  i.colher ? "com colher" : "sem colher"
+
+/* ========================================
+   7. CARRINHO E VALORES
+======================================== */
+
+const detalhes = item => [
+  item.creme,
+  item.cob,
+  item.fruta,
+  ...item.comps,
+  ...item.ads.map(a => "+ " + a.nome),
+  item.colher ? "com colher" : "sem colher"
 ].filter(x => !x.startsWith("Sem")).join(" · ");
 
-/* ===== CARRINHO E PAGAMENTO ===== */
-
 let modo = "Retirada";
-let pag = "PIX";
+let pagamento = "PIX";
 let troco = "não";
 let nome = "";
-let trocoVal = "";
+let trocoValor = "";
 let previa = "";
 
 const subtotal = () =>
   carrinho.reduce((s, i) => s + i.unit * i.qtd, 0);
 
-function taxa() {
-  return modo === "Delivery" ? CONFIG.taxaEntrega : 0;
-}
+const taxa = () =>
+  modo === "Delivery" ? CONFIG.taxaEntrega : 0;
+
+
+/* ========================================
+   8. DESENHAR CARRINHO
+======================================== */
 
 function desenharCarrinho() {
   $("#qtdTotal").textContent =
     carrinho.reduce((s, i) => s + i.qtd, 0);
 
-  const l = localHoje();
+  const local = localHoje();
   const sub = subtotal();
   const tx = taxa();
-  const tot = sub + tx;
+  const total = sub + tx;
 
-  const delOk = l && l.delivery;
+  const deliveryDisponivel =
+    !!(local && local.delivery);
 
-  const min = CONFIG.pedidoMinimo;
-  const vale = modo === "Delivery" || min.aplicarNaRetirada;
+  const minimo = CONFIG.pedidoMinimo;
+
+  const aplicaMinimo =
+    modo === "Delivery" || minimo.aplicarNaRetirada;
 
   const faltam =
-    vale && sub < min.valor ? min.valor - sub : 0;
+    aplicaMinimo && sub < minimo.valor
+      ? minimo.valor - sub
+      : 0;
 
-  const itens = carrinho.map((i, k) => `
+  const itens = carrinho.map((item, i) => `
     <div class="item">
+
       <div class="top">
-        <span>${i.qtd}x ${i.p.nome}</span>
-        <span>${R$(i.unit * i.qtd)}</span>
+        <span>${item.qtd}x ${item.p.nome}</span>
+        <span>${R$(item.unit * item.qtd)}</span>
       </div>
 
-      <small>${detalhes(i)}</small>
+      <small>${detalhes(item)}</small>
 
       <div class="acoes">
         <div class="qty">
-          <button data-m="${k}">−</button>
-          <b>${i.qtd}</b>
-          <button data-a="${k}">+</button>
+          <button type="button" data-m="${i}">−</button>
+          <b>${item.qtd}</b>
+          <button type="button" data-a="${i}">+</button>
         </div>
 
-        <button class="link" data-r="${k}">Remover</button>
+        <button class="link" type="button" data-r="${i}">
+          Remover
+        </button>
       </div>
+
     </div>
   `).join("");
 
   $("#sheetCart").innerHTML = `
-    <button class="x" id="fechaC" aria-label="Fechar">×</button>
+    <button class="x" id="fechaC" type="button" aria-label="Fechar">×</button>
 
     <h3>Seu pedido</h3>
 
@@ -462,156 +558,214 @@ function desenharCarrinho() {
         : `<p class="vazio">Seu carrinho está vazio. Escolha um açaí no cardápio.</p>`
     }
 
-    ${carrinho.length ? `
-      <label class="f">
-        Seu nome
-        <input type="text" id="fNome" value="${nome}">
-      </label>
-
-      <div class="f">
-        Como vai receber
-
-        <div class="radios">
-          ${["Retirada", "Delivery"].map(m => `
-            <label class="opt">
-              <input
-                type="radio"
-                name="modo"
-                value="${m}"
-                ${modo === m ? "checked" : ""}
-                ${m === "Delivery" && !delOk ? "disabled" : ""}
-              >
-              <span>${m}</span>
-            </label>
-          `).join("")}
-        </div>
-
-        <small style="color:var(--mut)">
-          Delivery: 18h às 20h · Retirada: 17h às 22h.
-        </small>
-
-        ${!delOk
-          ? `<small style="color:var(--mut)">Hoje atendemos somente com retirada.</small>`
-          : ""
-        }
-      </div>
-
-      <div class="f">
-        Pagamento
-
-        <div class="radios">
-          ${["PIX", "Dinheiro"].map(m => `
-            <label class="opt">
-              <input
-                type="radio"
-                name="pag"
-                value="${m}"
-                ${pag === m ? "checked" : ""}
-              >
-              <span>${m}</span>
-            </label>
-          `).join("")}
-        </div>
-      </div>
-
-      ${pag === "Dinheiro" ? `
-        <div class="f">
-          Precisa de troco?
-
-          <div class="radios">
-            ${["sim", "não"].map(m => `
-              <label class="opt">
-                <input
-                  type="radio"
-                  name="troco"
-                  value="${m}"
-                  ${troco === m ? "checked" : ""}
-                >
-                <span>${m[0].toUpperCase() + m.slice(1)}</span>
-              </label>
-            `).join("")}
-          </div>
-        </div>
-
-        ${troco === "sim" ? `
+    ${
+      carrinho.length
+        ? `
           <label class="f">
-            Troco para quanto?
+            Seu nome
             <input
-              type="number"
-              id="fTroco"
-              inputmode="decimal"
-              value="${trocoVal}"
+              type="text"
+              id="fNome"
+              value="${nome.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"
+              autocomplete="name"
             >
           </label>
-        ` : ""}
-      ` : ""}
 
-      <div class="tot">
-        <div>
-          <span>Subtotal</span>
-          <span>${R$(sub)}</span>
-        </div>
+          <div class="f">
+            Como vai receber
 
-        ${modo === "Delivery" ? `
-          <div>
-            <span>Taxa de entrega</span>
-            <span>${R$(tx)}</span>
+            <div class="radios">
+              ${["Retirada", "Delivery"].map(m => `
+                <label class="opt">
+                  <input
+                    type="radio"
+                    name="modo"
+                    value="${m}"
+                    ${modo === m ? "checked" : ""}
+                    ${m === "Delivery" && !deliveryDisponivel ? "disabled" : ""}
+                  >
+                  <span>${m}</span>
+                </label>
+              `).join("")}
+            </div>
+
+            <small class="muted">
+              Delivery: 17h às 20h · Retirada: 17h às 21h.
+            </small>
+
+            ${
+              !deliveryDisponivel
+                ? `<small class="muted">Hoje atendemos somente com retirada.</small>`
+                : ""
+            }
           </div>
-        ` : ""}
 
-        <div class="g">
-          <span>Total</span>
-          <span>${R$(tot)}</span>
-        </div>
-      </div>
+          <div class="f">
+            Pagamento
 
-      ${faltam ? `
-        <div class="aviso">
-          Pedido mínimo de ${R$(min.valor)}.
-          Faltam ${R$(faltam)}.
-        </div>
-      ` : ""}
+            <div class="radios">
+              ${["PIX", "Dinheiro"].map(m => `
+                <label class="opt">
+                  <input
+                    type="radio"
+                    name="pag"
+                    value="${m}"
+                    ${pagamento === m ? "checked" : ""}
+                  >
+                  <span>${m}</span>
+                </label>
+              `).join("")}
+            </div>
+          </div>
 
-      <div class="aviso erro hide" id="erro"></div>
+          ${
+            pagamento === "PIX"
+              ? `
+                <div class="pix-box">
+                  <strong>Chave PIX</strong>
 
-      <div class="rowb">
-        <button class="btn-b" id="fin">
-          Finalizar pelo WhatsApp
-        </button>
-      </div>
+                  <div class="pix-chave" id="pixChave">
+                    ${CONFIG.loja.pix}
+                  </div>
 
-      ${previa ? `
-        <p style="font-size:13px;color:var(--mut)">
-          Prévia da mensagem:
-        </p>
-        <pre>${previa}</pre>
-      ` : ""}
-    ` : ""}
+                  <button class="btn-s" id="copiarPix" type="button">
+                    Copiar chave PIX
+                  </button>
+
+                  <small id="pixStatus" class="muted" aria-live="polite">
+                    Copie a chave para realizar o pagamento pelo seu banco.
+                  </small>
+                </div>
+              `
+              : ""
+          }
+
+          ${
+            pagamento === "Dinheiro"
+              ? `
+                <div class="f">
+                  Precisa de troco?
+
+                  <div class="radios">
+                    ${["sim", "não"].map(m => `
+                      <label class="opt">
+                        <input
+                          type="radio"
+                          name="troco"
+                          value="${m}"
+                          ${troco === m ? "checked" : ""}
+                        >
+                        <span>${m[0].toUpperCase() + m.slice(1)}</span>
+                      </label>
+                    `).join("")}
+                  </div>
+                </div>
+
+                ${
+                  troco === "sim"
+                    ? `
+                      <label class="f">
+                        Troco para quanto?
+
+                        <input
+                          type="number"
+                          id="fTroco"
+                          min="0.01"
+                          step="0.01"
+                          inputmode="decimal"
+                          value="${trocoValor}"
+                        >
+                      </label>
+                    `
+                    : ""
+                }
+              `
+              : ""
+          }
+
+          <div class="tot">
+            <div>
+              <span>Subtotal</span>
+              <span>${R$(sub)}</span>
+            </div>
+
+            ${
+              modo === "Delivery"
+                ? `
+                  <div>
+                    <span>Taxa de entrega</span>
+                    <span>${R$(tx)}</span>
+                  </div>
+                `
+                : ""
+            }
+
+            <div class="g">
+              <span>Total</span>
+              <span>${R$(total)}</span>
+            </div>
+          </div>
+
+          ${
+            faltam
+              ? `
+                <div class="aviso">
+                  Pedido mínimo de ${R$(minimo.valor)}.
+                  Faltam ${R$(faltam)}.
+                </div>
+              `
+              : ""
+          }
+
+          <div class="aviso erro hide" id="erro" role="alert"></div>
+
+          <div class="rowb">
+            <button class="btn-b" id="fin" type="button">
+              Finalizar pelo WhatsApp
+            </button>
+          </div>
+
+          ${
+            previa
+              ? `
+                <p class="muted">Prévia da mensagem:</p>
+                <pre>${previa}</pre>
+              `
+              : ""
+          }
+        `
+        : ""
+    }
   `;
 
   ligarCarrinho(faltam);
 }
 
-function ligarCarrinho(faltam) {
-  const C = $("#sheetCart");
 
-  C.querySelector("#fechaC").onclick = () =>
+/* ========================================
+   9. AÇÕES DO CARRINHO E CÓPIA DO PIX
+======================================== */
+
+function ligarCarrinho(faltam) {
+  const caixa = $("#sheetCart");
+
+  $("#fechaC").onclick = () =>
     $("#ovCart").classList.remove("show");
 
-  C.querySelectorAll("[data-a]").forEach(b => {
+  caixa.querySelectorAll("[data-a]").forEach(b => {
     b.onclick = () => {
-      carrinho[b.dataset.a].qtd++;
+      carrinho[Number(b.dataset.a)].qtd++;
       previa = "";
       desenharCarrinho();
     };
   });
 
-  C.querySelectorAll("[data-m]").forEach(b => {
+  caixa.querySelectorAll("[data-m]").forEach(b => {
     b.onclick = () => {
-      const i = carrinho[b.dataset.m];
+      const i = Number(b.dataset.m);
 
-      if (--i.qtd < 1) {
-        carrinho.splice(b.dataset.m, 1);
+      if (--carrinho[i].qtd < 1) {
+        carrinho.splice(i, 1);
       }
 
       previa = "";
@@ -619,186 +773,236 @@ function ligarCarrinho(faltam) {
     };
   });
 
-  C.querySelectorAll("[data-r]").forEach(b => {
+  caixa.querySelectorAll("[data-r]").forEach(b => {
     b.onclick = () => {
-      carrinho.splice(b.dataset.r, 1);
+      carrinho.splice(Number(b.dataset.r), 1);
       previa = "";
       desenharCarrinho();
     };
   });
 
-  C.querySelectorAll("[name=modo]").forEach(r => {
+  caixa.querySelectorAll("[name=modo]").forEach(r => {
     r.onchange = () => {
       modo = r.value;
+      previa = "";
       desenharCarrinho();
     };
   });
 
-  C.querySelectorAll("[name=pag]").forEach(r => {
+  caixa.querySelectorAll("[name=pag]").forEach(r => {
     r.onchange = () => {
-      pag = r.value;
+      pagamento = r.value;
+      previa = "";
       desenharCarrinho();
     };
   });
 
-  C.querySelectorAll("[name=troco]").forEach(r => {
+  caixa.querySelectorAll("[name=troco]").forEach(r => {
     r.onchange = () => {
       troco = r.value;
+      previa = "";
       desenharCarrinho();
     };
   });
 
-  const fN = C.querySelector("#fNome");
-  if (fN) fN.oninput = () => nome = fN.value;
+  const campoNome = $("#fNome");
 
-  const fT = C.querySelector("#fTroco");
-  if (fT) fT.oninput = () => trocoVal = fT.value;
+  if (campoNome) {
+    campoNome.oninput = () => nome = campoNome.value;
+  }
 
-  const fin = C.querySelector("#fin");
-  if (fin) fin.onclick = () => finalizar(faltam);
+  const campoTroco = $("#fTroco");
+
+  if (campoTroco) {
+    campoTroco.oninput = () => trocoValor = campoTroco.value;
+  }
+
+  const copiarPixBtn = $("#copiarPix");
+
+  if (copiarPixBtn) {
+    copiarPixBtn.onclick = async () => {
+      const chave = CONFIG.loja.pix;
+      const status = $("#pixStatus");
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(chave);
+        } else {
+          const campo = document.createElement("textarea");
+
+          campo.value = chave;
+          campo.setAttribute("readonly", "");
+          campo.style.position = "absolute";
+          campo.style.left = "-9999px";
+
+          document.body.appendChild(campo);
+          campo.select();
+
+          const copiou = document.execCommand("copy");
+
+          campo.remove();
+
+          if (!copiou) {
+            throw new Error("Não foi possível copiar");
+          }
+        }
+
+        status.textContent =
+          "Chave PIX copiada! Agora é só colar no aplicativo do banco.";
+
+      } catch (erro) {
+        status.textContent =
+          "Não foi possível copiar automaticamente. Toque e segure a chave para copiar.";
+      }
+    };
+  }
+
+  const finalizarBtn = $("#fin");
+
+  if (finalizarBtn) {
+    finalizarBtn.onclick = () => finalizar(faltam);
+  }
 }
 
-/* ===== WHATSAPP ===== */
+
+/* ========================================
+   10. MONTAR MENSAGEM DO WHATSAPP
+======================================== */
 
 function montarMensagem() {
   const sub = subtotal();
   const tx = taxa();
-  const tot = sub + tx;
+  const total = sub + tx;
 
-  const itens = carrinho.map(i => `
-${i.qtd} x ${i.p.nome}
-- Tamanho: ${i.p.volume}
-- Creme: ${i.creme}
-- Cobertura: ${i.cob}
-- Fruta: ${i.fruta}
-- Complementos: ${i.comps.join(", ") || "nenhum"}
-- Adicionais: ${i.ads.map(a => a.nome + " (" + R$(a.preco) + ")").join(", ") || "nenhum"}
-- Colher: ${i.colher ? "Sim" : "Não"}
+  const itens = carrinho.map(item => `
+${item.qtd} x ${item.p.nome}
+- Tamanho: ${item.p.volume}
+- Creme: ${item.creme}
+- Cobertura: ${item.cob}
+- Fruta: ${item.fruta}
+- Complementos: ${item.comps.join(", ") || "nenhum"}
+- Adicionais: ${item.ads.map(a => `${a.nome} (${R$(a.preco)})`).join(", ") || "nenhum"}
+- Colher: ${item.colher ? "Sim" : "Não"}
   `.trim()).join("\n\n");
 
-  let m = `Olá! Quero fazer um pedido no Mundo Noah! 💜
-
-👤 Nome: ${nome}
-
-🛒 MEU PEDIDO:
-
-${itens}
-
-Subtotal: ${R$(sub)}
-
-📍 Modalidade: ${modo}
-`;
+  let mensagem =
+    `Olá! Quero fazer um pedido no ${CONFIG.loja.nome}! 💜\n\n` +
+    `👤 Nome: ${nome}\n\n` +
+    `🛒 MEU PEDIDO:\n\n${itens}\n\n` +
+    `Subtotal: ${R$(sub)}\n\n` +
+    `📍 Modalidade: ${modo}\n`;
 
   if (modo === "Delivery") {
-    m += `
-Endereço completo: (informarei na conversa)
-
-Taxa de entrega: ${R$(tx)}
-`;
+    mensagem +=
+      `\nEndereço completo: (informarei na conversa)\n` +
+      `Taxa de entrega: ${R$(tx)}\n`;
   }
 
-  m += `
-💰 Total: ${R$(tot)}
+  mensagem +=
+    `\n💰 Total: ${R$(total)}\n\n` +
+    `💳 Forma de pagamento: ${pagamento}\n`;
 
-💳 Forma de pagamento: ${pag}
-`;
-
-  if (pag === "Dinheiro" && troco === "sim") {
-    m += `
-💵 Troco para: ${R$(Number(trocoVal))}
-`;
+  if (pagamento === "Dinheiro" && troco === "sim") {
+    mensagem += `\n💵 Troco para: ${R$(Number(trocoValor))}\n`;
   }
 
-  return m + `
-Aguardo a confirmação do pedido! 💜`;
+  return mensagem + "\nAguardo a confirmação do pedido! 💜";
 }
 
+
+/* ========================================
+   11. FINALIZAR PEDIDO
+======================================== */
+
 function finalizar(faltam) {
-  const e = $("#erro");
-  let msg = "";
+  const erro = $("#erro");
+  let mensagemErro = "";
 
-  // A finalização sempre usa o dia e horário reais.
-  const hoje = new Date().getDay();
+  const agora = new Date();
+  const localReal = localDoDia(agora.getDay());
 
-  const localReal = CONFIG.locais.find(l =>
-    l.dias.includes(hoje)
-  );
-
-  const tipoHorario = modo === "Delivery"
+  const tipo = modo === "Delivery"
     ? "delivery"
     : "retirada";
 
   if (!carrinho.length) {
-    msg = "Adicione ao menos um produto.";
+    mensagemErro = "Adicione ao menos um produto.";
 
   } else if (!nome.trim()) {
-    msg = "Informe seu nome.";
+    mensagemErro = "Informe seu nome.";
 
   } else if (!localReal) {
-    msg = "Hoje estamos fechados. Voltamos na terça-feira.";
+    mensagemErro = "Hoje estamos fechados. Voltamos terça-feira.";
 
-  } else if (!localReal[tipoHorario]) {
-    msg = "Essa modalidade não está disponível hoje.";
+  } else if (!localReal[tipo]) {
+    mensagemErro = "Essa modalidade não está disponível hoje.";
 
-  } else if (!horarioAberto(tipoHorario)) {
-    msg = modo === "Delivery"
-      ? "O horário de delivery é das 18h às 20h."
-      : "O horário de retirada é das 17h às 22h.";
+  } else if (!horarioAberto(tipo, agora)) {
+    mensagemErro = tipo === "delivery"
+      ? "O horário de delivery é das 17h às 20h."
+      : "O horário de retirada é das 17h às 21h.";
 
   } else if (faltam) {
-    msg = `Pedido mínimo de ${R$(CONFIG.pedidoMinimo.valor)}. Faltam ${R$(faltam)}.`;
+    mensagemErro =
+      `Pedido mínimo de ${R$(CONFIG.pedidoMinimo.valor)}. Faltam ${R$(faltam)}.`;
 
   } else if (
-    pag === "Dinheiro" &&
+    pagamento === "Dinheiro" &&
     troco === "sim" &&
-    !(Number(trocoVal) > 0)
+    !(Number(trocoValor) > 0)
   ) {
-    msg = "Informe para quanto precisa de troco.";
+    mensagemErro = "Informe para quanto precisa de troco.";
+
+  } else if (
+    pagamento === "Dinheiro" &&
+    troco === "sim" &&
+    Number(trocoValor) < subtotal() + taxa()
+  ) {
+    mensagemErro =
+      "O valor do troco precisa ser maior ou igual ao total do pedido.";
   }
 
-  if (msg) {
-    e.textContent = msg;
-    e.classList.remove("hide");
+  if (mensagemErro) {
+    erro.textContent = mensagemErro;
+    erro.classList.remove("hide");
     return;
   }
 
   const texto = montarMensagem();
 
   if (!CONFIG.loja.whatsapp) {
-    previa = texto
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;");
-
+    previa = texto;
     desenharCarrinho();
     return;
   }
 
   window.open(
     `https://wa.me/${CONFIG.loja.whatsapp}?text=${encodeURIComponent(texto)}`,
-    "_blank"
+    "_blank",
+    "noopener,noreferrer"
   );
 }
 
-/* ===== INÍCIO ===== */
+
+/* ========================================
+   12. INICIALIZAÇÃO E EVENTOS
+======================================== */
 
 $("#abrirCarrinho").onclick = () => {
   desenharCarrinho();
   $("#ovCart").classList.add("show");
 };
 
-document.querySelectorAll(".ov").forEach(o => {
-  o.addEventListener("click", e => {
-    if (e.target === o) {
-      o.classList.remove("show");
+document.querySelectorAll(".ov").forEach(overlay => {
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay) {
+      overlay.classList.remove("show");
     }
   });
 });
 
 $("#simDia").onchange = atualizarInfo;
-
-if ($("#simHora")) {
-  $("#simHora").onchange = atualizarInfo;
-}
+$("#simHora").onchange = atualizarInfo;
 
 desenharMenu();
 atualizarInfo();
